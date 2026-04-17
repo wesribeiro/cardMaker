@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estúdio de Credenciais - Painel de TI</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* Estilo Profissional estilo Software de Design (Dark UI) */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Barra Lateral de Controles (Painel de Propriedades) */
+        .sidebar {
+            width: 420px; 
+            background-color: #252526;
+            border-right: 1px solid #3c3c3c;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background-color: #333333;
+            border-bottom: 1px solid #3c3c3c;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .sidebar-header h2 {
+            font-size: 18px;
+            color: #ffffff;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .painel-secao {
+            padding: 15px 20px;
+            border-bottom: 1px solid #3c3c3c;
+        }
+
+        .secao-titulo {
+            font-size: 13px;
+            text-transform: uppercase;
+            color: #4daafc;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .grupo-input {
+            margin-bottom: 12px;
+        }
+
+        .grupo-input label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 5px;
+            color: #cccccc;
+        }
+
+        /* Grid para inputs lado a lado */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            background-color: #3c3c3c;
+            color: #ffffff;
+            border: 1px solid #555555;
+            padding: 8px;
+            border-radius: 3px;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #007acc;
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            border-color: #007acc;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            font-size: 12px;
+            color: #cccccc;
+            background: #333333;
+            padding: 5px;
+            border-radius: 3px;
+        }
+
+        /* Estilização dos Checkboxes (Visibilidade) */
+        .toggle-visibilidade {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #2d2d2d;
+            padding: 6px 10px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            margin-bottom: 10px;
+        }
+
+        .toggle-visibilidade label {
+            margin-bottom: 0;
+            cursor: pointer;
+            user-select: none;
+            flex: 1;
+        }
+
+        .toggle-visibilidade input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: #007acc;
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Botão de Ação Principal */
+        .area-botoes {
+            padding: 20px;
+            background-color: #252526;
+            margin-top: auto; 
+            position: sticky;
+            bottom: 0;
+            border-top: 1px solid #3c3c3c;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button.btn-exportar {
+            width: 100%;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-transform: uppercase;
+        }
+
+        button.btn-a4 {
+            background-color: #0e639c;
+        }
+
+        button.btn-a4:hover { background-color: #1177bb; }
+
+        button.btn-pvc {
+            background-color: #2e8b57;
+        }
+
+        button.btn-pvc:hover { background-color: #3cb371; }
+
+        /* Área de Trabalho (Workspace / Canvas) */
+        .workspace {
+            flex: 1;
+            background-color: #1e1e1e;
+            background-image: 
+                linear-gradient(#2a2a2a 1px, transparent 1px),
+                linear-gradient(90deg, #2a2a2a 1px, transparent 1px);
+            background-size: 20px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: auto;
+        }
+
+        /* O Cartão Visual (A interface que o usuário ajusta) */
+        #cartao-preview {
+            background-color: #ffffff;
+            width: 53.98mm; 
+            height: 85.6mm;
+            border-radius: 8px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10mm 5mm; 
+            position: relative;
+            transition: width 0.3s, height 0.3s;
+            color: #000000; 
+            overflow: hidden;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+
+        /* Elementos internos do Cartão */
+        #elemento-logo {
+            object-fit: contain;
+            display: none;
+        }
+
+        #elemento-borda-top, #elemento-borda-bottom {
+            position: absolute;
+            left: 0;
+            z-index: 10;
+        }
+
+        #elemento-borda-top {
+            top: 0;
+        }
+
+        #elemento-borda-bottom {
+            bottom: 0;
+        }
+
+        #elemento-tarja-barcode {
+            width: 100%;
+            display: none;
+        }
+
+        #elemento-foto {
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #bdc3c7;
+            display: none;
+        }
+
+        #elemento-nome {
+            font-weight: 900;
+            text-transform: uppercase;
+            text-align: center;
+            width: 100%;
+            word-wrap: break-word;
+            line-height: 1.1;
+        }
+
+        #elemento-funcao {
+            font-weight: bold;
+            color: #555555;
+            text-transform: uppercase;
+            text-align: center;
+            letter-spacing: 1px;
+            word-wrap: break-word;
+            line-height: 1.2;
+        }
+
+        #container-barcode {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* ========================================================
+           ARQUITETURA DE RENDERIZAÇÃO DE BASTIDORES
+           ======================================================== */
+        
+        /* 1. Tela de Carregamento (Cobre tudo, impede cliques) */
+        #tela-carregamento {
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100vw; 
+            height: 100vh; 
+            background: #1e1e1e; 
+            z-index: 99999; /* Fica na frente de tudo */
+            align-items: center; 
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .loader-text {
+            color: #4daafc;
+            font-weight: bold;
+            margin-top: 20px;
+            font-size: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* 2. Área Secreta (Fica por baixo da tela de carregamento)
+           Aqui a folha A4 será desenhada sem NENHUMA restrição de tamanho de tela.
+        */
+        #area-secreta-impressao {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 99998;
+            pointer-events: none;
+            overflow: visible;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>Estúdio de Cartões</h2>
+        </div>
+
+        <div class="painel-secao">
+            <div class="secao-titulo">Formato Global</div>
+            <div class="grid-2">
+                <div class="grupo-input">
+                    <label>Largura (mm): <span id="valLargura">54</span></label>
+                    <input type="number" id="inputLargura" min="30" max="150" value="54">
+                </div>
+                <div class="grupo-input">
+                    <label>Altura (mm): <span id="valAltura">86</span></label>
+                    <input type="number" id="inputAltura" min="30" max="150" value="86">
+                </div>
+            </div>
+            <div class="grupo-input">
+                <label for="inputOrientacao">Orientação do Cartão:</label>
+                <select id="inputOrientacao">
+                    <option value="retrato">Retrato (Vertical)</option>
+                    <option value="paisagem">Paisagem (Horizontal)</option>
+                </select>
+            </div>
+            <div class="grid-2">
+                <div class="grupo-input">
+                    <label for="inputCorTexto">Cor do Texto:</label>
+                    <select id="inputCorTexto">
+                        <option value="#000000">Preto</option>
+                        <option value="#ffffff">Branco</option>
+                    </select>
+                </div>
+                <div class="grupo-input">
+                    <label for="inputCorDetalhes">Cor dos Detalhes:</label>
+                    <select id="inputCorDetalhes">
+                        <option value="#0c0d3d">Azul</option>
+                        <option value="#000000">Preto</option>
+                        <option value="#ffffff">Branco</option>
+                        <option value="#ffd700">Dourado</option>
+                        <option value="#ff0000">Vermelho</option>
+                        <option value="#008000">Verde</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid-2" style="margin-top: 10px;">
+                <div class="grupo-input">
+                    <label>Borda Sup. (mm): <span id="valBordaTop">3</span></label>
+                    <input type="number" id="inputBordaTop" min="0" max="20" value="3">
+                </div>
+                <div class="grupo-input">
+                    <label>Borda Inf. (mm): <span id="valBordaBottom">3</span></label>
+                    <input type="number" id="inputBordaBottom" min="0" max="20" value="3">
+                </div>
+            </div>
+            <div class="grupo-input">
+                <label for="inputFonte">Família da Fonte Principal:</label>
+                <select id="inputFonte">
+                    <option value="Arial, sans-serif">Arial</option>
+                    <option value="'Courier New', Courier, monospace">Courier New</option>
+                    <option value="'Times New Roman', Times, serif">Times New Roman</option>
+                    <option value="Tahoma, Geneva, sans-serif">Tahoma</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="painel-secao">
+            <div class="secao-titulo">Fundo do Cartão</div>
+            <div class="grupo-input">
+                <label for="inputModoFundo">Tipo de Fundo:</label>
+                <select id="inputModoFundo">
+                    <option value="claro">Claro (Branco)</option>
+                    <option value="escuro">Escuro (#0c0d3d)</option>
+                    <option value="imagem">Imagem Personalizada</option>
+                </select>
+            </div>
+            <div class="grupo-input" id="box-fundo-imagem" style="display: none;">
+                <input type="file" id="inputFundoImagem" accept="image/png, image/jpeg, image/jpg">
+            </div>
+        </div>
+
+        <div class="painel-secao">
+            <div class="secao-titulo">Logotipo da Empresa</div>
+            <div class="toggle-visibilidade">
+                <input type="checkbox" id="checkLogo" checked>
+                <label for="checkLogo">Exibir Logotipo</label>
+            </div>
+            <div class="grupo-input" id="box-logo">
+                <input type="file" id="inputLogo" accept="image/png, image/jpeg">
+            </div>
+            <div class="grid-2">
+                <div class="grupo-input">
+                    <label>Tamanho (%): <span id="valLogoTamanho">50</span></label>
+                    <input type="range" id="rangeLogoTamanho" min="10" max="100" value="50">
+                </div>
+                <div class="grupo-input">
+                    <label>Eixo Y (Mover): <span id="valLogoY">0</span></label>
+                    <input type="range" id="rangeLogoY" min="-200" max="200" value="0">
+                </div>
+            </div>
+        </div>
+
+        <div class="painel-secao">
+            <div class="secao-titulo">Foto do Colaborador</div>
+            <div class="toggle-visibilidade">
+                <input type="checkbox" id="checkFoto" checked>
+                <label for="checkFoto">Exibir Foto</label>
+            </div>
+            <div class="grupo-input" id="box-foto">
+                <input type="file" id="inputFoto" accept="image/png, image/jpeg">
+            </div>
+            <div class="grupo-input">
+                <label for="inputFormatoFoto">Formato:</label>
+                <select id="inputFormatoFoto">
+                    <option value="redonda">Redonda</option>
+                    <option value="quadrada">Quadrada</option>
+                    <option value="retrato">Retrato (3x4)</option>
+                </select>
+            </div>
+            <div class="grid-2">
+                <div class="grupo-input">
+                    <label>Tamanho (px): <span id="valFotoTamanho">100</span></label>
+                    <input type="range" id="rangeFotoTamanho" min="40" max="200" value="100">
+                </div>
+                <div class="grupo-input">
+                    <label>Eixo Y (Mover): <span id="valFotoY">10</span></label>
+                    <input type="range" id="rangeFotoY" min="-200" max="200" value="10">
+                </div>
+            </div>
+        </div>
+
+        <div class="painel-secao">
+            <div class="secao-titulo">Textos e Identificação</div>
+            
+            <div class="toggle-visibilidade">
+                <input type="checkbox" id="checkNome" checked>
+                <label for="checkNome">Exibir Nome</label>
+            </div>
+            <div class="grupo-input">
+                <input type="text" id="inputNome" value="" placeholder="Ex: Seu Nome" autocomplete="off">
+            </div>
+            <div class="grid-2">
+                <div class="grupo-input">
+                    <label>Tam. Fonte: <span id="valNomeTamanho">18</span></label>
+                    <input type="range" id="rangeNomeTamanho" min="10" max="40" value="18">
+                </div>
+                <div class="grupo-input">
+                    <label>Eixo Y (Mover): <span id="valNomeY">20</span></label>
+                    <input type="range" id="rangeNomeY" min="-200" max="200" value="20">
+                </div>
+            </div>
+
+            <hr style="border: 0; border-top: 1px dashed #555; margin: 15px 0;">
+
+            <div class="toggle-visibilidade">
+                <input type="checkbox" id="checkFuncao" checked>
+                <label for="checkFuncao">Exibir Função</label>
+            </div>
+            <div class="grupo-input">
+                <input type="text" id="inputFuncao" value="" placeholder="Ex: Operador de Caixa" autocomplete="off">
+            </div>
+            <div class="grid-2">
+                <div class="grupo-input">
+                    <label>Tam. Fonte: <span id="valFuncaoTamanho">11</span></label>
+                    <input type="range" id="rangeFuncaoTamanho" min="8" max="24" value="11">
+                </div>
+                <div class="grupo-input">
+                    <label>Eixo Y (Mover): <span id="valFuncaoY">25</span></label>
+                    <input type="range" id="rangeFuncaoY" min="-200" max="200" value="25">
+                </div>
+            </div>
+        </div>
+
+        <div class="painel-secao">
+            <div class="secao-titulo">Código de Barras (Oculto em Texto)</div>
+            <div class="grupo-input">
+                <label for="inputCodigo" style="color: #4daafc;">Matrícula / Código do Sistema:</label>
+                <input type="text" id="inputCodigo" value="" placeholder="Apenas números/letras" autocomplete="off">
+            </div>
+            <div class="grid-2">
+                <div class="grupo-input">
+                    <label>Espessura Linhas: <span id="valBarLargura">2</span></label>
+                    <input type="range" id="rangeBarLargura" min="1" max="4" step="0.5" value="2">
+                </div>
+                <div class="grupo-input">
+                    <label>Altura Linhas: <span id="valBarAltura">40</span></label>
+                    <input type="range" id="rangeBarAltura" min="20" max="100" value="40">
+                </div>
+            </div>
+            <div class="grid-2" style="margin-top: 10px;">
+                <div class="grupo-input">
+                    <label>Tarja Altura: <span id="valTarjaAltura">0</span></label>
+                    <input type="number" id="inputTarjaAltura" min="0" max="30" value="0">
+                </div>
+                <div class="grupo-input">
+                    <label>Eixo Y (Mover): <span id="valBarY">40</span></label>
+                    <input type="range" id="rangeBarY" min="-200" max="200" value="40">
+                </div>
+            </div>
+        </div>
+
+        <div class="area-botoes">
+            <button class="btn-exportar btn-a4" onclick="gerarPdfA4()">Imprimir A4 (Papel com Margens)</button>
+            <button class="btn-exportar btn-pvc" onclick="gerarPdfPVC()">Imprimir PVC (S/ Margem)</button>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <div id="cartao-preview">
+            <div id="elemento-borda-top"></div>
+            <img id="elemento-logo" src="" alt="Logo">
+            <img id="elemento-foto" src="" alt="Foto">
+            <div id="elemento-nome">SEU NOME</div>
+            <div id="elemento-funcao">SEU CARGO</div>
+            <div id="elemento-tarja-barcode"></div>
+            <div id="container-barcode">
+                <svg id="svg-barcode"></svg>
+            </div>
+            <div id="elemento-borda-bottom"></div>
+        </div>
+    </div>
+
+    <div id="tela-carregamento">
+        <div class="loader-text">Processando Arquivo PDF...</div>
+    </div>
+    
+    <div id="area-secreta-impressao"></div>
+
+    <script>
+        let dadosImagens = { logo: "", foto: "", fundo: "" };
+        let dimensoesPersonalizadas = { largura: 54, altura: 86 };
+
+        function gerenciarUpload(inputId, chaveEstado) {
+            document.getElementById(inputId).addEventListener('change', function(event) {
+                const arquivo = event.target.files[0];
+                if (arquivo) {
+                    const leitor = new FileReader();
+                    leitor.onload = function(e) {
+                        dadosImagens[chaveEstado] = e.target.result;
+                        atualizarEngineVisual();
+                    };
+                    leitor.readAsDataURL(arquivo);
+                } else {
+                    dadosImagens[chaveEstado] = "";
+                    atualizarEngineVisual();
+                }
+            });
+        }
+
+        gerenciarUpload('inputLogo', 'logo');
+        gerenciarUpload('inputFoto', 'foto');
+        gerenciarUpload('inputFundoImagem', 'fundo');
+
+        document.getElementById('inputLargura').addEventListener('input', function() {
+            dimensoesPersonalizadas.largura = parseInt(this.value) || 54;
+            document.getElementById('valLargura').innerText = this.value;
+            atualizarEngineVisual();
+        });
+
+        document.getElementById('inputAltura').addEventListener('input', function() {
+            dimensoesPersonalizadas.altura = parseInt(this.value) || 86;
+            document.getElementById('valAltura').innerText = this.value;
+            atualizarEngineVisual();
+        });
+
+        document.getElementById('inputBordaTop').addEventListener('input', function() {
+            document.getElementById('valBordaTop').innerText = this.value;
+            atualizarEngineVisual();
+        });
+
+        document.getElementById('inputBordaBottom').addEventListener('input', function() {
+            document.getElementById('valBordaBottom').innerText = this.value;
+            atualizarEngineVisual();
+        });
+
+        document.getElementById('inputTarjaAltura').addEventListener('input', function() {
+            document.getElementById('valTarjaAltura').innerText = this.value;
+            atualizarEngineVisual();
+        });
+
+        document.getElementById('inputBordaBottom').addEventListener('input', function() {
+            document.getElementById('valBordaBottom').innerText = this.value;
+            atualizarEngineVisual();
+        });
+
+        const todosInputs = document.querySelectorAll('input, select');
+        todosInputs.forEach(input => {
+            input.addEventListener('input', atualizarEngineVisual);
+        });
+
+        function atualizarEngineVisual() {
+            const tamanhoLogo = document.getElementById('rangeLogoTamanho').value;
+            const posLogoY = document.getElementById('rangeLogoY').value;
+            document.getElementById('valLogoTamanho').innerText = tamanhoLogo;
+            document.getElementById('valLogoY').innerText = posLogoY;
+
+            const tamanhoFoto = document.getElementById('rangeFotoTamanho').value;
+            const posFotoY = document.getElementById('rangeFotoY').value;
+            document.getElementById('valFotoTamanho').innerText = tamanhoFoto;
+            document.getElementById('valFotoY').innerText = posFotoY;
+
+            const tamNome = document.getElementById('rangeNomeTamanho').value;
+            const posYNome = document.getElementById('rangeNomeY').value;
+            document.getElementById('valNomeTamanho').innerText = tamNome;
+            document.getElementById('valNomeY').innerText = posYNome;
+
+            const tamFuncao = document.getElementById('rangeFuncaoTamanho').value;
+            const posYFuncao = document.getElementById('rangeFuncaoY').value;
+            document.getElementById('valFuncaoTamanho').innerText = tamFuncao;
+            document.getElementById('valFuncaoY').innerText = posYFuncao;
+
+            const barLargura = document.getElementById('rangeBarLargura').value;
+            const barAltura = document.getElementById('rangeBarAltura').value;
+            const posYBar = document.getElementById('rangeBarY').value;
+            document.getElementById('valBarLargura').innerText = barLargura;
+            document.getElementById('valBarAltura').innerText = barAltura;
+            document.getElementById('valBarY').innerText = posYBar;
+
+            const preview = document.getElementById('cartao-preview');
+            const orientacao = document.getElementById('inputOrientacao').value;
+            const modoFundo = document.getElementById('inputModoFundo').value;
+
+            let larguraMM = dimensoesPersonalizadas.largura;
+            let alturaMM = dimensoesPersonalizadas.altura;
+
+            if (orientacao === 'paisagem') {
+                preview.style.width = `${alturaMM}mm`;
+                preview.style.height = `${larguraMM}mm`;
+            } else {
+                preview.style.width = `${larguraMM}mm`;
+                preview.style.height = `${alturaMM}mm`;
+            }
+
+            const boxFundoImagem = document.getElementById('box-fundo-imagem');
+            boxFundoImagem.style.display = modoFundo === 'imagem' ? 'block' : 'none';
+
+            const corDetalhesSelecionada = document.getElementById('inputCorDetalhes').value;
+            let corFundo, corTexto, corDetalhes, corBordaFoto;
+            if (modoFundo === 'escuro') {
+                corFundo = '#0c0d3d';
+                corTexto = document.getElementById('inputCorTexto').value;
+                corDetalhes = corDetalhesSelecionada;
+                corBordaFoto = corDetalhesSelecionada;
+                preview.style.backgroundImage = 'none';
+            } else if (modoFundo === 'imagem' && dadosImagens.fundo) {
+                corFundo = 'transparent';
+                corTexto = document.getElementById('inputCorTexto').value;
+                corDetalhes = corDetalhesSelecionada;
+                corBordaFoto = corDetalhesSelecionada;
+                preview.style.backgroundImage = `url(${dadosImagens.fundo})`;
+                preview.style.backgroundSize = 'cover';
+                preview.style.backgroundPosition = 'center';
+            } else {
+                corFundo = '#ffffff';
+                corTexto = document.getElementById('inputCorTexto').value;
+                corDetalhes = corDetalhesSelecionada;
+                corBordaFoto = corDetalhesSelecionada;
+                preview.style.backgroundImage = 'none';
+            }
+
+            preview.style.backgroundColor = corFundo;
+            preview.style.color = corTexto;
+
+            preview.style.fontFamily = document.getElementById('inputFonte').value;
+
+            const elLogo = document.getElementById('elemento-logo');
+            const showLogo = document.getElementById('checkLogo').checked;
+            document.getElementById('inputLogo').disabled = !showLogo;
+            
+            if (showLogo && dadosImagens.logo !== "") {
+                elLogo.src = dadosImagens.logo;
+                elLogo.style.display = 'block';
+                elLogo.style.width = `${tamanhoLogo}%`;
+                elLogo.style.transform = `translateY(${posLogoY}px)`;
+            } else {
+                elLogo.style.display = 'none';
+            }
+
+const elFoto = document.getElementById('elemento-foto');
+            const showFoto = document.getElementById('checkFoto').checked;
+            const formatoFoto = document.getElementById('inputFormatoFoto').value;
+            document.getElementById('inputFoto').disabled = !showFoto;
+
+            if (showFoto && dadosImagens.foto !== "") {
+                elFoto.src = dadosImagens.foto;
+                elFoto.style.display = 'block';
+                elFoto.style.width = `${tamanhoFoto}px`;
+                elFoto.style.transform = `translateY(${posFotoY}px)`;
+                if (formatoFoto === 'redonda') {
+                    elFoto.style.height = `${tamanhoFoto}px`;
+                    elFoto.style.borderRadius = '50%';
+                } else if (formatoFoto === 'retrato') {
+                    elFoto.style.height = `${Math.round(tamanhoFoto * 1.33)}px`;
+                    elFoto.style.borderRadius = '4px';
+                } else {
+                    elFoto.style.height = `${tamanhoFoto}px`;
+                    elFoto.style.borderRadius = '4px';
+                }
+                elFoto.style.border = `2px solid ${corBordaFoto}`;
+            } else {
+                elFoto.style.display = 'none';
+            }
+
+            const elBordaTop = document.getElementById('elemento-borda-top');
+            const elBordaBottom = document.getElementById('elemento-borda-bottom');
+            const bordaTopSize = document.getElementById('inputBordaTop').value;
+            const bordaBottomSize = document.getElementById('inputBordaBottom').value;
+            const corBorda = corDetalhes;
+            
+            elBordaTop.style.display = 'block';
+            elBordaTop.style.width = '100%';
+            elBordaTop.style.height = `${bordaTopSize}mm`;
+            elBordaTop.style.backgroundColor = corBorda;
+            elBordaTop.style.position = 'absolute';
+            elBordaTop.style.top = '0';
+            elBordaTop.style.left = '0';
+            
+            elBordaBottom.style.display = 'block';
+            elBordaBottom.style.width = '100%';
+            elBordaBottom.style.height = `${bordaBottomSize}mm`;
+            elBordaBottom.style.backgroundColor = corBorda;
+            elBordaBottom.style.position = 'absolute';
+            elBordaBottom.style.bottom = '0';
+            elBordaBottom.style.left = '0';
+
+            const elNome = document.getElementById('elemento-nome');
+            const showNome = document.getElementById('checkNome').checked;
+            elNome.style.display = showNome ? 'block' : 'none';
+            elNome.textContent = document.getElementById('inputNome').value || "SEU NOME";
+            elNome.style.fontSize = `${tamNome}px`;
+            elNome.style.transform = `translateY(${posYNome}px)`;
+            elNome.style.color = corDetalhes;
+
+            const elFuncao = document.getElementById('elemento-funcao');
+            const showFuncao = document.getElementById('checkFuncao').checked;
+            elFuncao.style.display = showFuncao ? 'block' : 'none';
+            elFuncao.textContent = document.getElementById('inputFuncao').value || "SEU CARGO";
+            elFuncao.style.fontSize = `${tamFuncao}px`;
+            elFuncao.style.transform = `translateY(${posYFuncao}px)`;
+            elFuncao.style.color = corDetalhes;
+
+            const codBarras = document.getElementById('inputCodigo').value;
+            const containerBarcode = document.getElementById('container-barcode');
+            const tarjaBarcode = document.getElementById('elemento-tarja-barcode');
+            const tarjaAltura = parseInt(document.getElementById('inputTarjaAltura').value) || 0;
+            
+            if (tarjaAltura > 0 && codBarras.trim() !== "") {
+                tarjaBarcode.style.display = 'block';
+                tarjaBarcode.style.height = `${tarjaAltura}px`;
+                tarjaBarcode.style.backgroundColor = corDetalhes;
+            } else {
+                tarjaBarcode.style.display = 'none';
+            }
+            
+            containerBarcode.style.transform = `translateY(${posYBar}px)`;
+            
+            const corBarcode = modoFundo === 'escuro' ? corDetalhes : '#000000';
+
+            if (codBarras.trim() !== "") {
+                containerBarcode.style.display = 'flex';
+                containerBarcode.style.backgroundColor = modoFundo === 'escuro' ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.05)';
+                containerBarcode.style.padding = '2px';
+                containerBarcode.style.borderRadius = '2px';
+            } else {
+                containerBarcode.style.display = 'none';
+            }
+
+            if (codBarras.trim() !== "") {
+                try {
+                    const svgBarcode = document.getElementById('svg-barcode');
+                    svgBarcode.style.backgroundColor = 'transparent';
+                    JsBarcode("#svg-barcode", codBarras, {
+                        format: "CODE128",
+                        lineColor: corBarcode,
+                        width: parseFloat(barLargura),
+                        height: parseInt(barAltura),
+                        displayValue: false, 
+                        margin: 0,
+                        background: 'transparent'
+                    });
+                } catch (e) {}
+            } else {
+                document.getElementById('svg-barcode').innerHTML = "";
+            }
+        }
+
+        window.onload = atualizarEngineVisual;
+
+        function validarDados() {
+            return true;
+        }
+
+        function re_renderizarCodigoBarras(cloneDiv) {
+            const codBarras = document.getElementById('inputCodigo').value.trim();
+            if (codBarras === "") return;
+            const barLargura = document.getElementById('rangeBarLargura').value;
+            const barAltura = document.getElementById('rangeBarAltura').value;
+            const modoFundo = document.getElementById('inputModoFundo').value;
+            const corDetalhes = document.getElementById('inputCorDetalhes').value;
+            const corBarcode = modoFundo === 'escuro' ? corDetalhes : '#000000';
+            try {
+                const cloneSvg = cloneDiv.querySelector('#svg-barcode');
+                JsBarcode(cloneSvg, codBarras, {
+                    format: "CODE128",
+                    lineColor: corBarcode,
+                    width: parseFloat(barLargura),
+                    height: parseInt(barAltura),
+                    displayValue: false,
+                    margin: 0
+                });
+            } catch (e) {}
+        }
+
+
+        // Função auxiliar: copia todos os estilos computados dos elementos filhos
+        function copiarEstilosComputados(original, clone) {
+            const idsParaCopiar = ['elemento-logo', 'elemento-foto', 'elemento-nome', 'elemento-funcao', 'container-barcode', 'svg-barcode', 'elemento-borda-top', 'elemento-borda-bottom', 'elemento-tarja-barcode'];
+            idsParaCopiar.forEach(id => {
+                const elOriginal = original.querySelector(`#${id}`);
+                const elClone = clone.querySelector(`#${id}`);
+                if (elOriginal && elClone) {
+                    const computado = window.getComputedStyle(elOriginal);
+                    // Copia propriedades visuais importantes
+                    elClone.style.display = computado.display;
+                    elClone.style.width = computado.width;
+                    elClone.style.height = computado.height;
+                    elClone.style.fontSize = computado.fontSize;
+                    elClone.style.fontWeight = computado.fontWeight;
+                    elClone.style.fontFamily = computado.fontFamily;
+                    elClone.style.color = computado.color;
+                    elClone.style.textAlign = computado.textAlign;
+                    elClone.style.textTransform = computado.textTransform;
+                    elClone.style.letterSpacing = computado.letterSpacing;
+                    elClone.style.lineHeight = computado.lineHeight;
+                    elClone.style.transform = computado.transform;
+                    elClone.style.objectFit = computado.objectFit;
+                    elClone.style.borderRadius = computado.borderRadius;
+                    elClone.style.border = computado.border;
+                    elClone.style.wordWrap = computado.wordWrap;
+                    elClone.style.overflow = computado.overflow;
+                }
+            });
+        }
+
+        // =========================================================================
+        // PIPELINE 1: A4 (COM FORMATO DO CARTÃO E SOMBRAS)
+        // =========================================================================
+        function gerarPdfA4() {
+            if (!validarDados()) return;
+
+            const nomeArquivo = document.getElementById('inputNome').value.trim() || "credencial_a4";
+            const telaCarregamento = document.getElementById('tela-carregamento');
+            const areaSecreta = document.getElementById('area-secreta-impressao');
+            
+            telaCarregamento.style.display = 'flex';
+            areaSecreta.innerHTML = "";
+
+            // 1. Captura as dimensões EXATAS em pixels do preview como o usuário vê
+            const previewReal = document.getElementById('cartao-preview');
+            const previewRect = previewReal.getBoundingClientRect();
+            const cartaoLarguraPx = previewRect.width;
+            const cartaoAlturaPx = previewRect.height;
+
+            // 2. Cria a Folha A4 
+            const folhaA4 = document.createElement('div');
+            folhaA4.style.width = '210mm';
+            folhaA4.style.height = '297mm';
+            folhaA4.style.minWidth = '210mm';
+            folhaA4.style.minHeight = '297mm';
+            folhaA4.style.backgroundColor = '#ffffff';
+            folhaA4.style.display = 'flex';
+            folhaA4.style.justifyContent = 'center';
+            folhaA4.style.alignItems = 'center';
+            folhaA4.style.flexShrink = '0'; 
+
+            const elFoto = document.getElementById('elemento-foto');
+            const showFoto = document.getElementById('checkFoto').checked;
+            const formatoFoto = document.getElementById('inputFormatoFoto').value;
+            document.getElementById('inputFoto').disabled = !showFoto;
+
+            if (showFoto && dadosImagens.foto !== "") {
+                elFoto.src = dadosImagens.foto;
+                elFoto.style.display = 'block';
+                elFoto.style.width = `${tamanhoFoto}px`;
+                elFoto.style.transform = `translateY(${posFotoY}px)`;
+                if (formatoFoto === 'redonda') {
+                    elFoto.style.height = `${tamanhoFoto}px`;
+                    elFoto.style.borderRadius = '50%';
+                } else if (formatoFoto === 'retrato') {
+                    elFoto.style.height = `${Math.round(tamanhoFoto * 1.33)}px`;
+                    elFoto.style.borderRadius = '4px';
+                } else {
+                    elFoto.style.height = `${tamanhoFoto}px`;
+                    elFoto.style.borderRadius = '4px';
+                }
+                elFoto.style.border = `2px solid ${corBordaFoto}`;
+            } else {
+                elFoto.style.display = 'none';
+            }
+            cartaoClone.style.cssText = '';
+            cartaoClone.style.width = cartaoLarguraPx + 'px';
+            cartaoClone.style.height = cartaoAlturaPx + 'px';
+            cartaoClone.style.backgroundColor = estilosOriginais.backgroundColor;
+            cartaoClone.style.backgroundImage = estilosOriginais.backgroundImage;
+            cartaoClone.style.display = 'flex';
+            cartaoClone.style.flexDirection = 'column';
+            cartaoClone.style.alignItems = 'center';
+            cartaoClone.style.padding = estilosOriginais.padding;
+            cartaoClone.style.boxSizing = 'border-box';
+            cartaoClone.style.overflow = 'hidden';
+            cartaoClone.style.fontFamily = estilosOriginais.fontFamily;
+            cartaoClone.style.color = estilosOriginais.color;
+            cartaoClone.style.position = 'relative';
+            cartaoClone.style.flexShrink = '0';
+            cartaoClone.style.transition = 'none';
+            cartaoClone.style.boxShadow = '0 5px 20px rgba(0,0,0,0.2)';
+            cartaoClone.style.borderRadius = '8px'; 
+            cartaoClone.style.border = '1px solid #000000';
+            
+            // 4. Copia os estilos computados dos elementos internos
+            copiarEstilosComputados(previewReal, cartaoClone);
+            
+            // 5. Injeta na área secreta
+            folhaA4.appendChild(cartaoClone);
+            areaSecreta.appendChild(folhaA4);
+            re_renderizarCodigoBarras(cartaoClone);
+
+            // 6. Gera o PDF
+            setTimeout(() => {
+                const configPdf = {
+                    margin:       0,
+                    filename:     `${nomeArquivo.replace(/\s+/g, '_').toLowerCase()}_A4.pdf`,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { scale: 10, useCORS: true, logging: false }, 
+                    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' } 
+                };
+
+                html2pdf().set(configPdf).from(folhaA4).toPdf().get('pdf').then((pdf) => {
+                    while (pdf.internal.getNumberOfPages() > 1) {
+                        pdf.deletePage(pdf.internal.getNumberOfPages());
+                    }
+                }).save().then(() => {
+                    telaCarregamento.style.display = 'none';
+                    areaSecreta.innerHTML = "";
+                }).catch(() => {
+                    telaCarregamento.style.display = 'none';
+                    areaSecreta.innerHTML = "";
+                    alert("Erro ao exportar o arquivo PDF.");
+                });
+            }, 500);
+        }
+
+        // =========================================================================
+        // PIPELINE 2: PVC (DIRETO PARA IMPRESSORA)
+        // =========================================================================
+        function gerarPdfPVC() {
+            if (!validarDados()) return;
+
+            const nomeArquivo = document.getElementById('inputNome').value.trim() || "credencial_pvc";
+            const orientacao = document.getElementById('inputOrientacao').value;
+            const telaCarregamento = document.getElementById('tela-carregamento');
+            const areaSecreta = document.getElementById('area-secreta-impressao');
+            
+            telaCarregamento.style.display = 'flex';
+            areaSecreta.innerHTML = "";
+
+            // 1. Captura as dimensões EXATAS em pixels do preview
+            const previewReal = document.getElementById('cartao-preview');
+            const previewRect = previewReal.getBoundingClientRect();
+            const cartaoLarguraPx = previewRect.width;
+            const cartaoAlturaPx = previewRect.height;
+
+            // 2. Clona com dimensões exatas em pixels
+            const cartaoClone = previewReal.cloneNode(true);
+            const estilosOriginais = window.getComputedStyle(previewReal);
+            cartaoClone.style.cssText = '';
+            cartaoClone.style.width = cartaoLarguraPx + 'px';
+            cartaoClone.style.height = cartaoAlturaPx + 'px';
+            cartaoClone.style.backgroundColor = estilosOriginais.backgroundColor;
+            cartaoClone.style.backgroundImage = estilosOriginais.backgroundImage;
+            cartaoClone.style.display = 'flex';
+            cartaoClone.style.flexDirection = 'column';
+            cartaoClone.style.alignItems = 'center';
+            cartaoClone.style.padding = estilosOriginais.padding;
+            cartaoClone.style.boxSizing = 'border-box';
+            cartaoClone.style.overflow = 'hidden';
+            cartaoClone.style.fontFamily = estilosOriginais.fontFamily;
+            cartaoClone.style.color = estilosOriginais.color;
+            cartaoClone.style.position = 'relative';
+            cartaoClone.style.flexShrink = '0';
+            cartaoClone.style.transition = 'none';
+            cartaoClone.style.boxShadow = 'none';
+            cartaoClone.style.borderRadius = '8px';
+            cartaoClone.style.border = '1px solid #000000';
+            
+            // 3. Copia os estilos computados dos elementos internos
+            copiarEstilosComputados(previewReal, cartaoClone);
+            
+            areaSecreta.appendChild(cartaoClone);
+            re_renderizarCodigoBarras(cartaoClone);
+
+            let pdfDimensao = orientacao === 'paisagem' 
+                ? [dimensoesPersonalizadas.altura, dimensoesPersonalizadas.largura] 
+                : [dimensoesPersonalizadas.largura, dimensoesPersonalizadas.altura];
+
+            // 4. Gera o PDF passando as dimensões exatas do clone para html2canvas
+            setTimeout(() => {
+                const configPdf = {
+                    margin:       0,
+                    filename:     `${nomeArquivo.replace(/\s+/g, '_').toLowerCase()}_PVC.pdf`,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { 
+                        scale: 10, 
+                        useCORS: true, 
+                        logging: false,
+                        width: cartaoLarguraPx,
+                        height: cartaoAlturaPx
+                    }, 
+                    jsPDF:        { unit: 'mm', format: pdfDimensao, orientation: orientacao === 'paisagem' ? 'landscape' : 'portrait' } 
+                };
+
+                html2pdf().set(configPdf).from(cartaoClone).toPdf().get('pdf').then((pdf) => {
+                    while (pdf.internal.getNumberOfPages() > 1) {
+                        pdf.deletePage(pdf.internal.getNumberOfPages());
+                    }
+                }).save().then(() => {
+                    telaCarregamento.style.display = 'none';
+                    areaSecreta.innerHTML = "";
+                }).catch(() => {
+                    telaCarregamento.style.display = 'none';
+                    areaSecreta.innerHTML = "";
+                    alert("Erro ao exportar o arquivo PDF.");
+                });
+            }, 500);
+        }
+    </script>
+</body>
+</html>
